@@ -9,7 +9,7 @@ RUN echo '053042256e9e06844a310254cbaa7bbdf7e4837d1baa538ced961cc63b41a01a  /tmp
  && go mod edit -require=golang.org/x/crypto@v0.59.0 -require=golang.org/x/net@v0.63.0 -require=golang.org/x/text@v0.44.0 -require=google.golang.org/grpc@v1.85.0 -require=software.sslmate.com/src/go-pkcs12@v0.7.4 \
  && go mod download all \
  && CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2 GOMEMLIMIT=2400MiB go build -p 2 -trimpath -ldflags='-s -w -X main.version=dev-79bdf5f' -o /out/lego . \
- && go version -m /out/lego | grep -F go1.27.2
+ && go version -m /out/lego | grep -F go1.27.4
 
 FROM brahmadev/acme-lego-cron:latest@sha256:598f9ecea0c919717b8dfd1c353e68a6d7e0a879195c00f5816c97bade939f63
 # Retain the cron schedule, scripts, hooks, environment and existing ACME state.
