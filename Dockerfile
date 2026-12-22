@@ -1,22 +1,22 @@
 # syntax=docker/dockerfile:1
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+FROM golang:1.28rc1-alpine@sha256:f62017a298229283c5a023ccb5eb77c8d22bfd33641d24e8fcd40f969cdaf981 AS builder
 WORKDIR /src
-# Pin the current upstream main commit (the upstream repository's preferred
-# development source), while retaining a checksum for reproducible builds.
-ADD https://github.com/go-acme/lego/archive/79bdf5f21c503542fb5c344a358b944eb1288143.tar.gz /tmp/lego-source.tar.gz
-RUN echo '053042256e9e06844a310254cbaa7bbdf7e4837d1baa538ced961cc63b41a01a  /tmp/lego-source.tar.gz' | sha256sum -c - \
+# Pin the newest upstream release, while retaining a checksum for reproducible
+# builds.
+ADD https://github.com/go-acme/lego/archive/5a36ab2498a81306e1b71e893fe0123c6216dccc.tar.gz /tmp/lego-source.tar.gz
+RUN echo '50ff943c06798ca1e9f3104c23e47843deaabacd7011a92e8d09928398318c32  /tmp/lego-source.tar.gz' | sha256sum -c - \
  && tar -xzf /tmp/lego-source.tar.gz --strip-components=1 -C /src \
- && go mod edit -require=golang.org/x/crypto@v0.59.0 -require=golang.org/x/net@v0.63.0 -require=golang.org/x/text@v0.44.0 -require=google.golang.org/grpc@v1.85.0 -require=software.sslmate.com/src/go-pkcs12@v0.7.4 \
+ && go mod edit -require=golang.org/x/crypto@v0.62.0 -require=golang.org/x/net@v0.65.0 -require=golang.org/x/text@v0.45.0 -require=google.golang.org/grpc@v1.86.0 -require=software.sslmate.com/src/go-pkcs12@v0.8.0 \
  && go mod download all \
- && CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2 GOMEMLIMIT=2400MiB go build -p 2 -trimpath -ldflags='-s -w -X main.version=dev-79bdf5f' -o /out/lego . \
- && go version -m /out/lego | grep -F go1.27.4
+ && CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2 GOMEMLIMIT=2400MiB go build -p 2 -trimpath -ldflags='-s -w -X main.version=dev-5a36ab2' -o /out/lego . \
+ && go version -m /out/lego | grep -F go1.28rc1
 
-FROM brahmadev/acme-lego-cron:latest@sha256:598f9ecea0c919717b8dfd1c353e68a6d7e0a879195c00f5816c97bade939f63
+FROM brahmadev/acme-lego-cron:latest@sha256:7f56e6938a51282fc1b3cab6fa83dd9aebb24ff22a2407ffac25a8c6722721ef
 # Retain the cron schedule, scripts, hooks, environment and existing ACME state.
-RUN apk add --no-cache 'c-ares>=1.34.8-r0' 'curl>=8.22.0-r0' 'libcurl>=8.22.0-r0' \
- 'jq>=1.8.2-r0' 'libcrypto3>=3.5.8-r0' 'libssl3>=3.5.8-r0'
+RUN apk add --no-cache 'c-ares>=1.34.9-r0' 'curl>=8.23.0-r0' 'libcurl>=8.23.0-r0' \
+ 'jq>=1.8.2-r0' 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0'
 COPY --from=builder --chmod=0755 /out/lego /lego
 
-ARG LEGO_COMMIT=79bdf5f21c503542fb5c344a358b944eb1288143
+ARG LEGO_COMMIT=5a36ab2498a81306e1b71e893fe0123c6216dccc
 LABEL io.yusoofsh.upstream.revision="${LEGO_COMMIT}" \
  org.opencontainers.image.source="https://github.com/yusoofsh/acme-lego-cron"
